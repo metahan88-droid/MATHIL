@@ -1,7 +1,4 @@
 {
-  "name": "수학 문제 일러스트 변환기",
-  "description": "Convert rough math sketches into clean, textbook-style geometric illustrations using Gemini.",
-  "requestFramePermissions": [
-    "camera"
-  ]
+  "name": "데스모스 클래스룸 액티비티 생성기",
+  "description": "요구사항을 입력하면 Gemini AI가 데스모스 클래스룸 액티비티를 자동으로 설계합니다. 스크린 구성, 그래프 수식, CL 코드, 교사 가이드를 포함한 완전한 액티비티를 생성합니다."
 }

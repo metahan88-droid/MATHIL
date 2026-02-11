@@ -1,60 +1,36 @@
 import React, { useState } from 'react';
-import { ImageUploader } from './components/ImageUploader';
+import { RequirementForm } from './components/RequirementForm';
+import { ActivityPreview } from './components/ActivityPreview';
 import { Button } from './components/Button';
-import { generateCleanDiagram } from './services/geminiService';
-import { AppState } from './types';
-import { Wand2, Download, RotateCcw, AlertCircle, BookOpen } from 'lucide-react';
-
-// Default prompt from user request
-const DEFAULT_PROMPT = `이 수학문제에 대한 기하 일러스트를 깨끗한 교과서 스타일로 만들어줘. 
-[스타일 가이드 준수]: 
-- 배경은 완전 흰색
-- 모든 도형 선은 검은색 실선
-- 길이 표시는 점선
-- 폰트는 명조체 계열
-- 손으로 그린 평행 표시(화살표)는 깔끔하고 표준적인 모양의 검은색 화살표촉으로 변환
-가이드에 따라서 일러스트 만들어줘`;
+import { generateDesmosActivity } from './services/geminiService';
+import { AppState, ActivityRequirement, DesmosActivity } from './types';
+import { LayoutDashboard, RotateCcw, AlertCircle } from 'lucide-react';
 
 const App: React.FC = () => {
-  const [sourceImage, setSourceImage] = useState<string | null>(null);
-  const [resultImage, setResultImage] = useState<string | null>(null);
-  const [prompt] = useState<string>(DEFAULT_PROMPT);
+  const [activity, setActivity] = useState<DesmosActivity | null>(null);
   const [appState, setAppState] = useState<AppState>(AppState.IDLE);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const handleProcess = async () => {
-    if (!sourceImage) return;
-
+  const handleGenerate = async (requirements: ActivityRequirement) => {
     setAppState(AppState.PROCESSING);
     setErrorMessage(null);
-    setResultImage(null);
+    setActivity(null);
 
     try {
-      const generated = await generateCleanDiagram(sourceImage, prompt);
-      setResultImage(generated);
+      const result = await generateDesmosActivity(requirements);
+      setActivity(result);
       setAppState(AppState.COMPLETE);
     } catch (error: any) {
       console.error(error);
       setAppState(AppState.ERROR);
-      setErrorMessage(error.message || "Something went wrong while processing the image.");
+      setErrorMessage(error.message || "액티비티 생성 중 오류가 발생했습니다.");
     }
   };
 
   const handleReset = () => {
-    setSourceImage(null);
-    setResultImage(null);
+    setActivity(null);
     setAppState(AppState.IDLE);
     setErrorMessage(null);
-  };
-
-  const handleDownload = () => {
-    if (!resultImage) return;
-    const link = document.createElement('a');
-    link.href = resultImage;
-    link.download = `math-diagram-${Date.now()}.jpg`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
   };
 
   return (
@@ -64,113 +40,98 @@ const App: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="bg-blue-600 p-2 rounded-lg">
-              <BookOpen className="w-5 h-5 text-white" />
+              <LayoutDashboard className="w-5 h-5 text-white" />
             </div>
-            <h1 className="text-xl font-bold text-slate-800 tracking-tight">수학 문제 일러스트 변환기</h1>
+            <div>
+              <h1 className="text-lg font-bold text-slate-800 tracking-tight leading-tight">
+                데스모스 클래스룸 액티비티 생성기
+              </h1>
+              <p className="text-xs text-slate-400">Desmos Classroom Activity Generator</p>
+            </div>
           </div>
-          <div className="text-sm text-slate-500 font-medium">
-             Gemini 2.5 Flash Image Powered
+          <div className="text-xs text-slate-400 font-medium hidden sm:block">
+            Gemini AI Powered
           </div>
         </div>
       </header>
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 h-full">
-          
-          {/* Left Column: Input */}
-          <div className="flex flex-col space-y-6">
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col h-full">
-              <h2 className="text-lg font-semibold text-slate-800 mb-4 flex items-center">
-                <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs font-bold mr-2">1</span>
-                Input Sketch
-              </h2>
-              
-              <ImageUploader 
-                onImageSelected={setSourceImage} 
-                selectedImage={sourceImage}
-                onClear={handleReset}
-              />
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
 
-              {/* Prompt section hidden as per request */}
-              
-              <div className="mt-6 pt-6 border-t border-slate-100">
-                <Button 
-                  onClick={handleProcess} 
-                  disabled={!sourceImage || appState === AppState.PROCESSING}
-                  isLoading={appState === AppState.PROCESSING}
-                  className="w-full py-3 text-lg"
-                  icon={<Wand2 size={20} />}
-                >
-                  Generate Clean Diagram
-                </Button>
-              </div>
+          {/* Left Column: Input (2/5) */}
+          <div className="lg:col-span-2">
+            <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 sticky top-24">
+              <h2 className="text-base font-semibold text-slate-800 mb-4 flex items-center">
+                <span className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-100 text-blue-600 text-xs font-bold mr-2">1</span>
+                요구사항 입력
+              </h2>
+              <RequirementForm
+                onSubmit={handleGenerate}
+                isLoading={appState === AppState.PROCESSING}
+              />
             </div>
           </div>
 
-          {/* Right Column: Output */}
-          <div className="flex flex-col space-y-6">
-             <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col h-full min-h-[500px]">
-              <h2 className="text-lg font-semibold text-slate-800 mb-4 flex items-center">
-                <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-100 text-slate-600 text-xs font-bold mr-2">2</span>
-                Clean Result
-              </h2>
-
-              <div className="flex-1 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-center overflow-hidden relative group">
-                {resultImage ? (
-                  <img 
-                    src={resultImage} 
-                    alt="Generated Diagram" 
-                    className="max-w-full max-h-full object-contain p-4 transition-transform duration-300"
-                  />
-                ) : (
-                   <div className="text-center p-8">
-                     {appState === AppState.PROCESSING ? (
-                       <div className="flex flex-col items-center space-y-4 animate-pulse">
-                         <div className="w-12 h-12 bg-slate-200 rounded-full"></div>
-                         <div className="h-4 bg-slate-200 rounded w-32"></div>
-                         <div className="h-3 bg-slate-200 rounded w-48"></div>
-                       </div>
-                     ) : appState === AppState.ERROR ? (
-                       <div className="flex flex-col items-center text-red-500 max-w-xs mx-auto">
-                         <AlertCircle size={48} className="mb-4" />
-                         <p className="text-center font-medium">{errorMessage}</p>
-                       </div>
-                     ) : (
-                       <div className="flex flex-col items-center text-slate-400">
-                         <Wand2 size={48} className="mb-4 opacity-50" />
-                         <p>Generated image will appear here</p>
-                       </div>
-                     )}
-                   </div>
+          {/* Right Column: Output (3/5) */}
+          <div className="lg:col-span-3">
+            <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 min-h-[600px]">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-base font-semibold text-slate-800 flex items-center">
+                  <span className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-100 text-blue-600 text-xs font-bold mr-2">2</span>
+                  생성된 액티비티
+                </h2>
+                {activity && (
+                  <Button
+                    variant="ghost"
+                    onClick={handleReset}
+                    icon={<RotateCcw size={14} />}
+                    className="text-xs"
+                  >
+                    초기화
+                  </Button>
                 )}
               </div>
 
-              {/* Actions Footer */}
-              <div className="mt-6 flex items-center space-x-3">
-                 <Button 
-                    variant="secondary" 
-                    onClick={handleReset}
-                    disabled={appState === AppState.PROCESSING || !resultImage}
-                    className="flex-1"
-                    icon={<RotateCcw size={18} />}
-                 >
-                   Start Over
-                 </Button>
-                 <Button 
-                    variant="primary" 
-                    onClick={handleDownload}
-                    disabled={!resultImage}
-                    className="flex-[2]"
-                    icon={<Download size={18} />}
-                 >
-                   Download Image
-                 </Button>
-              </div>
-
+              {/* Content Area */}
+              {activity ? (
+                <ActivityPreview activity={activity} />
+              ) : (
+                <div className="flex-1 flex items-center justify-center min-h-[400px]">
+                  {appState === AppState.PROCESSING ? (
+                    <div className="text-center space-y-4">
+                      <div className="flex justify-center">
+                        <div className="relative">
+                          <div className="w-16 h-16 border-4 border-blue-200 rounded-full animate-spin border-t-blue-600"></div>
+                        </div>
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-slate-700">액티비티 생성 중...</p>
+                        <p className="text-xs text-slate-400 mt-1">Gemini AI가 맞춤형 액티비티를 설계하고 있습니다</p>
+                      </div>
+                    </div>
+                  ) : appState === AppState.ERROR ? (
+                    <div className="text-center max-w-sm mx-auto space-y-3">
+                      <AlertCircle size={48} className="mx-auto text-red-400" />
+                      <p className="text-sm font-medium text-red-600">{errorMessage}</p>
+                      <Button variant="secondary" onClick={handleReset} className="text-sm">
+                        다시 시도
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="text-center max-w-sm mx-auto space-y-3">
+                      <LayoutDashboard size={48} className="mx-auto text-slate-300" />
+                      <div>
+                        <p className="text-sm font-medium text-slate-500">왼쪽에서 요구사항을 입력하고</p>
+                        <p className="text-sm text-slate-400">"액티비티 생성하기"를 클릭하세요</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
-          
+
         </div>
       </main>
     </div>
